@@ -11,7 +11,8 @@ No backend. Client data is never stored or sent anywhere.
 
 Update: edit `src/`, run `python3 build.py`, commit `dist/`. Netlify serves `dist/`.
 
-Tests: `node --test` (Node 22, cloud). Reads `src/` only, never touches `dist/`.
+Tests: run automatically on GitHub for every push (see the Actions tab), and also check `dist/` matches `src/`.
+The dev team runs `node --test` (Node 22) in the cloud session. Tests read `src/` only, never touch `dist/`.
 
 ## Documents in the app
 - **Analisis Keperluan** (`src/tools.js` → `renderFactFind`): profile, income, 3D (dreams/debt/dependants), cash flow, takaful budget (10/20/custom %), hibah (5/10/15/custom × income + debts + education), critical illness (3/5/custom × income), emergency fund (6 × expenses), medical cost projection (12%/yr assumption; Aon 2026 16%, 2027 14.7%), overall % covered gauge.

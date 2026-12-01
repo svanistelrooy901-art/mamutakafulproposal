@@ -11,7 +11,7 @@ const state = {
   DATA: { hospitals: { penang: [] } }, hospChosen: () => [], MAX_HOSP: 11,
 };
 const { api, ctx } = load(state);
-const { num, hasMinus, ffCalc, ffBlank, cmpBlank, toolsWarnings, toolsSample, warnings } = api;
+const { num, hasMinus, renderFactFind, ffCalc, ffBlank, cmpBlank, toolsWarnings, toolsSample, warnings } = api;
 const form = over => Object.assign(ffBlank(), over);
 const minusLines = w => [...w].filter(x => x.includes('ada tanda minus'));
 
@@ -34,6 +34,39 @@ test('num: unchanged for other input', () => {
 test('hasMinus', () => {
   for (const v of ['-500', '5-00', '−500']) assert.equal(hasMinus(v), true, v);
   for (const v of ['500', '', null]) assert.equal(hasMinus(v), false, String(v));
+});
+
+// En dash, em dash, fullwidth minus, hyphen, non-breaking hyphen, small hyphen-minus (phone keyboards and copy-paste).
+const DASHES = ['\u2013', '\u2014', '\uFF0D', '\u2010', '\u2011', '\uFE63'];
+
+test('num + hasMinus: dash look-alikes count as a minus', () => {
+  for (const d of DASHES) {
+    for (const v of [d + '500', 'RM' + d + '500']) {
+      assert.equal(num(v), 0, JSON.stringify(v));
+      assert.equal(hasMinus(v), true, JSON.stringify(v));
+    }
+    assert.equal(num('5' + d + '00'), 500, JSON.stringify(d));
+    assert.equal(hasMinus('5' + d + '00'), true, JSON.stringify(d));
+  }
+  for (const v of ['–500', '—500', '－500', 'RM–500']) assert.equal(num(v), 0, v);
+});
+
+test('toolsWarnings ff: en dash in income is flagged', () => {
+  ctx.S.prod = 'ff'; ctx.S.f = form({ name: 'Khairil', incomeM: '–6000' });
+  assert.deepEqual(minusLines(toolsWarnings()), ['Pendapatan bulanan: ada tanda minus, dikira 0. Semak.']);
+});
+
+// The age on the Analisis Keperluan card must match what the warning says it was counted as.
+const ageBig = over => { ctx.S.prod = 'ff'; ctx.S.f = form(Object.assign({ name: 'Khairil', incomeM: '6000' }, over));
+  return renderFactFind().match(/<div class="big">([^<]*)<small>/)[1]; };
+
+test('renderFactFind: age card prints num() for a minus, raw value otherwise', () => {
+  assert.equal(ageBig({ age: '-35' }), '0');
+  assert.ok(!renderFactFind().includes('-35'));
+  assert.equal(ageBig({ age: '–35' }), '0');
+  assert.equal(ageBig({ age: '3-5' }), '35');
+  assert.equal(ageBig({ age: '35' }), '35');
+  assert.equal(ageBig({ age: '' }), '—');
 });
 
 test('ffCalc: negative debt and existing cover count as 0', () => {
@@ -87,7 +120,7 @@ test('toolsWarnings cmp: minus after a digit is flagged with the value used', ()
 });
 
 test('toolsWarnings cmp: hidden third plan is not checked', () => {
-  ctx.S.prod = 'cmp'; ctx.S.c = cmpBlank(); ctx.S.c.n = '2';
+  ctx.S.prod = 'cmp'; ctx.S.f = form({ incomeM: '5000' }); ctx.S.c = cmpBlank(); ctx.S.c.n = '2';
   ctx.S.c.plans[2].monthly = '-100';
   assert.deepEqual(minusLines(toolsWarnings()), []);
 });

@@ -264,9 +264,14 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const L = () => (S.lang === 'bm' ? 0 : 1);
 const t = (bm, en) => (S.lang === 'bm' ? bm : en);
-// A minus (- or U+2212) before the first digit means a negative number: treat it as 0 (warnings() flags it).
-const num = v => { const s = String(v ?? ''); if (/^[^0-9]*[-−]/.test(s)) return 0; const n = parseFloat(s.replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
-const hasMinus = v => /[-−]/.test(String(v ?? ''));
+// Minus-like characters: hyphen-minus, hyphen, non-breaking hyphen, en dash, em dash, minus sign, small and fullwidth hyphen-minus.
+// One class shared by num() and hasMinus() so they always agree.
+const MINUS_CHARS = '-\u2010\u2011\u2013\u2014\u2212\uFE63\uFF0D';
+const LEADING_MINUS = new RegExp('^[^0-9]*[' + MINUS_CHARS + ']');
+const ANY_MINUS = new RegExp('[' + MINUS_CHARS + ']');
+// A minus before the first digit means a negative number: treat it as 0 (warnings() flags it).
+const num = v => { const s = String(v ?? ''); if (LEADING_MINUS.test(s)) return 0; const n = parseFloat(s.replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+const hasMinus = v => ANY_MINUS.test(String(v ?? ''));
 const minusW = (w, label, v) => { if (hasMinus(v)) w.push(`${label}: ada tanda minus, dikira ${num(v)}. Semak.`); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RM = n => 'RM' + Math.round(n).toLocaleString('en-US');

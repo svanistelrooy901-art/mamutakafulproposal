@@ -9,7 +9,10 @@ No backend. Client data is never stored or sent anywhere.
 - `src/app.js` · data (fact sheets, hospitals), Rezeki calculator, templates, form logic
 - `build.py` · scopes template CSS and builds `dist/index.html`
 
-Update: edit `src/`, run `python3 build.py`, commit `dist/`. Netlify serves `dist/`.
+Update: edit `src/`, run `python3 build.py`, commit `dist/`.
+
+Hosting: Cloudflare Pages (Git integration). Production branch `main`, build command `exit 0`, output directory `dist`.
+`dist/_headers` sends `X-Robots-Tag: noindex, nofollow` so the site stays out of search engines.
 
 Tests: run automatically on GitHub for every push (see the Actions tab), and also check `dist/` matches `src/`.
 The dev team runs `node --test` (Node 22) in the cloud session. Tests read `src/` only, never touch `dist/`.

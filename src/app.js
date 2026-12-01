@@ -264,7 +264,10 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const L = () => (S.lang === 'bm' ? 0 : 1);
 const t = (bm, en) => (S.lang === 'bm' ? bm : en);
-const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+// A minus (- or U+2212) before the first digit means a negative number: treat it as 0 (warnings() flags it).
+const num = v => { const s = String(v ?? ''); if (/^[^0-9]*[-−]/.test(s)) return 0; const n = parseFloat(s.replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+const hasMinus = v => /[-−]/.test(String(v ?? ''));
+const minusW = (w, label, v) => { if (hasMinus(v)) w.push(`${label}: ada tanda minus, dikira ${num(v)}. Semak.`); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RM = n => 'RM' + Math.round(n).toLocaleString('en-US');
 const RM2 = n => 'RM' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -691,7 +694,10 @@ function warnings() {
   if (S.prod === 'ff' || S.prod === 'cmp') return toolsWarnings();
   const w = [];
   if (S.prod === 'idaman') {
-    const s = S.i, ps = s.persons.filter(p => p.name.trim() || num(p.m));
+    const s = S.i;
+    s.persons.forEach((p, i) => minusW(w, `Caruman ${p.name.trim() || `orang ${i + 1}`}`, p.m));
+    minusW(w, 'Kematian / TPD', s.sum);
+    const ps = s.persons.filter(p => p.name.trim() || num(p.m));
     if (!ps.length) w.push('Masukkan sekurang-kurangnya seorang (nama + caruman bulanan).');
     ps.forEach(p => { if (!num(p.m)) w.push(`Caruman bulanan ${p.name || '?'} kosong.`); if (!p.name.trim()) w.push('Ada orang tanpa nama.'); });
     if (!num(s.sum)) w.push('Jumlah perlindungan Kematian/TPD kosong.');
@@ -699,6 +705,13 @@ function warnings() {
     else if (Array.isArray(s.hosp) && hospChosen(s).length > MAX_HOSP) w.push(`Hanya ${MAX_HOSP} hospital pertama dipaparkan (muat 1 muka surat). Kurangkan pilihan.`);
   } else {
     const { s, p, basic, saver, saverYears, age } = rezekiInputs();
+    minusW(w, 'Umur', s.age);
+    if (s.use === 'edu') minusW(w, 'Umur anak', s.childAge);
+    minusW(w, 'Caruman asas / tahun', s.basic);
+    minusW(w, 'Saver-i / tahun', s.saver);
+    minusW(w, 'Saver-i berapa tahun', s.saverYears);
+    minusW(w, 'Ad hoc top-up tahun 1', s.adhoc);
+    if (s.deathMode === 'values') s.death.forEach((d, i) => { minusW(w, `Seksyen 3 baris ${i + 1}: tahun`, d.y); minusW(w, `Seksyen 3 baris ${i + 1}: nilai`, d.v); });
     if (!s.name.trim()) w.push('Nama pelanggan kosong.');
     if (!age) w.push('Umur kosong.');
     if (!basic) w.push('Caruman asas kosong.');

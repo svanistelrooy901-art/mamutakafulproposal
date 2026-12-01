@@ -1,6 +1,6 @@
 /* =====================================================================
    TOOLS · Analisis Keperluan (fact-finding) + Perbandingan Pelan
-   Uses helpers from app.js: S, t, num, esc, RM, RM2, RMk, kk, $, $$, getK, setK, dateStr, schedule, render, syncForm
+   Uses helpers from app.js: S, t, num, hasMinus, minusW, esc, RM, RM2, RMk, kk, $, $$, getK, setK, dateStr, schedule, render, syncForm
    ===================================================================== */
 
 const FACTS = {
@@ -264,6 +264,18 @@ function toolsWarnings() {
   const w = [];
   if (S.prod === 'ff') {
     const f = S.f;
+    [['age', 'Umur'], ['incomeM', 'Pendapatan bulanan'], ['spouseIncomeM', 'Pendapatan pasangan'], ['expensesM', 'Perbelanjaan isi rumah / bulan']]
+      .forEach(([k, label]) => minusW(w, label, f[k]));
+    f.dreams.forEach((d, i) => { minusW(w, `Impian ${i + 1}: jumlah`, d.amt); minusW(w, `Impian ${i + 1}: tahun`, d.yrs); });
+    f.debts.forEach((d, i) => minusW(w, `Hutang ${i + 1}`, d.amt));
+    [['kids', 'Bilangan anak'], ['youngest', 'Umur anak bongsu'], ['parentsM', 'Sokongan ibu bapa / bulan'], ['exLife', 'Hayat / hibah sedia ada'], ['exCI', 'Penyakit kritikal sedia ada']]
+      .forEach(([k, label]) => minusW(w, label, f[k]));
+    if (f.exMed === 'have') minusW(w, 'Had tahunan kad sedia ada', f.exMedLimit);
+    minusW(w, 'Simpanan tunai', f.savings);
+    if (f.hibahX === 'c') minusW(w, 'Hibah "Lain": bilangan tahun', f.hibahC);
+    if (f.ciX === 'c') minusW(w, 'CI "Lain": bilangan tahun', f.ciC);
+    if (f.budgetP === 'c') minusW(w, 'Bajet "Lain": peratus', f.budgetC);
+    minusW(w, 'Contoh bil hospital', f.bill);
     if (!f.name.trim()) w.push('Nama pelanggan kosong.');
     if (!num(f.incomeM)) w.push('Pendapatan bulanan kosong — semua kalkulator perlukan pendapatan.');
     if (f.hibahX === 'c' && !num(f.hibahC)) w.push('Hibah "Lain": isi bilangan tahun.');
@@ -272,6 +284,8 @@ function toolsWarnings() {
     if (f.exMed === 'have' && !num(f.exMedLimit)) w.push('Ada kad perubatan: had tahunan belum diisi (pilihan).');
   } else if (S.prod === 'cmp') {
     const n = S.c.n === '2' ? 2 : 3;
+    const CMP_NUM = [['monthly', 'caruman bulanan'], ['death', 'Kematian / TPD'], ['ci', 'penyakit kritikal'], ['medLimit', 'had tahunan perubatan'], ['rb', 'bilik / hari'], ['ncb', 'Health Wallet NCB']];
+    S.c.plans.slice(0, n).forEach((p, i) => CMP_NUM.forEach(([k, label]) => minusW(w, `Pelan ${i + 1}: ${label}`, p[k])));
     S.c.plans.slice(0, n).forEach((p, i) => { if (!p.name.trim()) w.push(`Pelan ${i + 1}: nama kosong.`); if (!num(p.monthly)) w.push(`Pelan ${i + 1}: caruman bulanan kosong (dari SQS).`); });
     if (!num(S.f.incomeM)) w.push('Tip: isi Analisis Keperluan dulu untuk tunjuk % jurang ditutup & padanan bajet.');
   }

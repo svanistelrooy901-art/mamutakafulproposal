@@ -26,8 +26,8 @@ test('num: empty or junk input gives 0', () => {
   assert.equal(num('abc'), 0);
 });
 
-test('num: current behaviour, minus sign is stripped', () => {
-  assert.equal(num('-500'), 500);
+test('num: negative is clamped to 0 (Betulkan -500)', () => {
+  assert.equal(num('-500'), 0);
 });
 
 test('num: current behaviour, extra dots are ignored after the first number', () => {

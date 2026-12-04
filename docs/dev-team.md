@@ -44,9 +44,20 @@ The main session is the lead: it hands work to each agent and passes the handoff
 
 Also stop and ask Mamu whenever a fix would break a repo hard rule, add a paid service or new dependency, or change the plan's goal.
 
+## Safety hooks
+
+`.claude/settings.json` turns on two small Python scripts (standard library only, nothing to install) that Claude Code runs automatically. They stop mistakes by code, not just by instructions.
+
+- **`guard_secrets.py`** (before Write / Edit / MultiEdit / Bash): blocks writing secrets files (`.env`, `.env.*`, `.dev.vars`, `*.pem`, `*.key`, `id_rsa*`, `credentials.json`; `.env.example` / `.sample` / `.template` are fine) and blocks text that looks like a real key: private key blocks, GitHub, AWS, Slack, Brevo, Meta/Threads, Stripe live keys, and `api_key/secret/token/password = "<long value>"`. On `git commit` it scans the staged changes the same way (removing a secrets file is allowed); on `git add` it blocks secrets file names. For `git add ... && git commit` in one command it also checks what the add is about to stage. The message names the rule, never the value. Placeholders such as `mamu0000`, `${{ secrets.X }}` and `process.env.X` pass.
+- **`post_edit_check.py`** (after Write / Edit / MultiEdit): syntax check of `.json`, `.py`, and `.js/.mjs/.cjs` (only if `node` is installed). If it fails, Claude sees the error and fixes it.
+
+Both **fail open**: if a hook itself breaks or gets odd input, it allows the action, so a hook bug never stops all work. They are a safety net, not a guarantee; keep following the rules. Known limits: git run via `env`, `sudo`, `bash -c` or a script is not seen; `git commit <paths>` without a prior `git add` is not scanned; the generic rule misses unquoted values (e.g. `SECRET_KEY=...` in shell) and `Bearer ...` headers; a Meta/Threads token directly after `/` or `-` is not caught (so base64 is not flagged), and line-wrapped base64 can rarely be flagged; the add pre-scan stops reading new files after about 50 MB or 6 seconds and then allows the commit.
+
+Run their tests from the repo root: `python3 -m unittest discover -s .claude/hooks -p 'test_*.py'`.
+
 ## Using the team in other projects
 
-Claude Code reads agents from the repo it is working in. To use the team in another project (for example `mamutakafulproposal`), copy `.claude/agents/` and `docs/dev-team.md` into that repo. This copy in `mamuwanos` is the master: update it here first, then copy.
+Claude Code reads agents from the repo it is working in. To use the team in another project (for example `mamutakafulproposal`), copy `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json` and `docs/dev-team.md` into that repo (if that repo already has its own `.claude/settings.json`, merge the `hooks` block instead of overwriting). This copy in `mamuwanos` is the master: update it here first, then copy.
 
 Repos whose own governance keeps `mamuwanos` outside their build (for example a repo whose AGENTS.md says so) do not get copies; follow that repo's rules instead.
 
